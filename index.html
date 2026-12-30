@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>GK Quiz</title>
+        <style>
+
+            body {
+                min-height: 100vh;
+                margin: 0;
+                padding: 40px 16px;
+                box-sizing: border-box;
+                background: linear-gradient(135deg, #0f172a, #0369a1, #0d9488);
+                color: white;
+                font-family: "Trebuchet MS", Arial, sans-serif;
+                text-align: center;
+            }
+            h1 { color: #fde047; font-size: 42px; margin-top: 0; }
+            button {
+                display: block;
+                width: 100%;
+                max-width: 320px;
+                margin: 12px auto;
+                padding: 14px;
+                font-size: 16px;
+                font-weight: bold;
+                color: #312e81;
+                background-color: white;
+                border: none;
+                border-radius: 30px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+                cursor: pointer;
+                transition: transform 0.2s;
+            }
+            button:hover { background-color: #fde047; transform: translateY(-3px); }
+            #question { white-space: pre-line; font-size: 22px; }
+            #timer { font-size: 20px; font-weight: bold; color: #fde047; }
+
+            @keyframes fadeIn {
+                from { opacity: 0; transform: translateY(20px); }
+                to   { opacity: 1; transform: translateY(0); }
+            }
+            @keyframes pop { 50% { transform: scale(1.12); } }
+            @keyframes shake {
+                25% { transform: translateX(-10px); }
+                75% { transform: translateX(10px); }
+            }
+            .fade  { animation: fadeIn 0.5s; }
+            .pop   { animation: pop 0.4s; }
+            .shake { animation: shake 0.4s; }
+        </style>
+
+    </head>
+    <body>
+        <h1>Quiz Time</h1>
+
+        <div id="menu">
+        <p>Choose a category</p>
+        <button onclick="loadOnline(9)">General knowledge</button>
+        <button onclick="loadOnline('')">All categories</button>
+        <button onclick="loadOnline(21)">Sports</button>
+        <button onclick="loadOnline(11)">Movies</button>
+        <button onclick="loadOnline(23)">History</button>
+        <button onclick="loadOnline(17)">Science</button>
+        <button onclick="loadOnline(18)">Computers</button>
+        <p id="loading"></p>
+        <p>Online questions from Open Trivia DB (CC BY-SA 4.0)</p>
+        </div>
+
+        <div id="quiz" style="display: none;">
+        <p id="score">Score : 0</p>
+        <p id="timer"></p>
+        <p id="question"></p>
+        <button onclick="check(this)"></button>
+        <button onclick="check(this)"></button>
+        <button onclick="check(this)"></button>
+        <button onclick="check(this)"></button>
+        <p id="result"></p>
+        <button id="next" onclick="nextQuestion()">Next</button>
+        <button id="again" onclick="playAgain()" style="display: none;">Play the same quiz again</button>
+        <button onclick="goToMenu()">Play a new quiz</button>
+        </div>
+
+        <script>
+            let questions = [];
+
+            let current = 0;
+            let score = 0;
+            let answered = false;
+            let timerId;
+            let lastCategory;
+            const buttons = document.querySelectorAll("button[onclick='check(this)']");
+            const result = document.getElementById("result");
+
+            function showQuestion() {
+                const title = document.getElementById("question");
+                title.classList.remove("fade");
+                void title.offsetWidth;   // lets the animation restart
+                title.classList.add("fade");
+                startTimer();
+            answered = false;
+            const q = questions[current];
+            document.getElementById("question").textContent = q.text;
+
+            for (let i = 0; i < 4; i++) {
+                buttons[i].classList.remove("pop", "shake");
+                buttons[i].textContent = q.options[i];
+                buttons[i].style.backgroundColor = "";
+            }
+            result.textContent = "";
+            document.getElementById("result").textContent = "";
+            document.getElementById("score").textContent =
+            "Question " + (current + 1) + " of " + questions.length + " | Score : " + score;
+            }
+
+            function check(button) {
+        
+            if (answered)
+            {
+                return;
+            }
+            answered = true;
+            clearInterval(timerId);
+            if (button.textContent === questions[current].answer) {
+                button.classList.add("pop");
+                button.style.backgroundColor = "lightgreen";
+                result.textContent = "Correct!";
+                score++;
+                document.getElementById("score").textContent = "Score : "+ score;
+            } else {
+                button.classList.add("shake");
+                button.style.backgroundColor = "salmon";
+                result.textContent = "Wrong, the correct answer is "+questions[current].answer;
+            }
+            }
+
+            function nextQuestion() {
+                current++;
+                if (current < questions.length) {
+                    showQuestion();
+                } else {
+                    showFinal();
+                }
+            }
+
+            
+            function showFinal() {
+                clearInterval(timerId);
+                document.getElementById("timer").textContent = "";
+                const percent = (score / questions.length) * 100;
+                let message;
+
+                if (percent === 100) {
+                    message = "🏆 Perfect score! You're a quiz champion!";
+                } else if (percent >= 70) {
+                    message = "🎉 Brilliant! You really know your stuff.";
+                } else if (percent >= 40) {
+                    message = "👍 Good effort! You're getting there.";
+                } else {
+                    message = "💪 Tough round! Give it another shot.";
+                }
+
+                document.getElementById("question").textContent =
+                    message + "\nYou got " + score + " out of " + questions.length + " right.";
+
+                for (let i = 0; i < 4; i++) {
+                    buttons[i].style.display = "none";
+                }
+                result.textContent = "";
+                document.getElementById("next").style.display = "none";
+                document.getElementById("again").style.display = "block";
+            }
+            
+
+            function playAgain() {
+                document.getElementById("menu").style.display = "none";
+                document.getElementById("quiz").style.display = "block";
+                document.getElementById("loading").textContent = "";
+                current = 0;
+                score = 0;
+                document.getElementById("score").textContent = "Score : 0";
+                for (let i = 0; i < 4; i++) {
+                    buttons[i].style.display = "block";
+                }
+                document.getElementById("next").style.display = "block";
+                document.getElementById("again").style.display = "none";
+                showQuestion();
+            }
+
+            function decode(text) {
+                const box = document.createElement("textarea");
+                box.innerHTML = text;
+                return box.value;
+            }
+
+            async function loadOnline(category) {
+                lastCategory = category;
+                document.getElementById("loading").textContent = "Loading...";
+                try {
+                    // 1. ask Trivia for 10 questions
+                    const response = await fetch(
+                    "https://opentdb.com/api.php?amount=10&type=multiple&category=" + category
+                    );
+                    // 2. read the reply
+                    const data = await response.json();
+                    if (data.response_code !== 0) {
+                    throw new Error("No questions");
+                    }
+                    // 3. change them into our format
+                    questions = data.results.map(function (item) {
+                    const options = [...item.incorrect_answers, item.correct_answer];
+                    options.sort(() => Math.random() - 0.5); // mix the order
+                    return {
+                        text: decode(item.question),
+                        options: options.map(decode),
+                        answer: decode(item.correct_answer)
+                    };
+                    });
+                    // 4. start the quiz
+                    playAgain();
+                } catch (error) {
+                    document.getElementById("loading").textContent = "Could not load. Wait 5 seconds and try again.";
+                }
+            }
+
+            function goToMenu() {
+                clearInterval(timerId);
+            document.getElementById("quiz").style.display = "none";
+            document.getElementById("menu").style.display = "block";
+            }
+
+            function replay() {
+            goToMenu();               // so you can see "Loading..."
+            loadOnline(lastCategory);
+}
+
+            function startTimer() {
+                clearInterval(timerId);
+                let timeLeft = 45;
+                const timer = document.getElementById("timer");
+                timer.textContent = "Time: " + timeLeft;
+
+                timerId = setInterval(function () {
+                    timeLeft--;
+                    timer.textContent = "Time: " + timeLeft;
+                    if (timeLeft === 0) {
+                    clearInterval(timerId);
+                    answered = true;
+                    result.textContent = "Time's up! The answer is " + questions[current].answer;
+                    }
+                }, 1000);
+                }
+
+        </script>
+    </body>
+</html>
