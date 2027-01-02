@@ -1,255 +1,428 @@
 <!DOCTYPE html>
-<html>
-    <head>
-        <title>GK Quiz</title>
-        <style>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Time</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1d1b3a; --paper:#fffaf2; --plum:#3b2a6b; --coral:#ff6b6b; --gold:#ffc857; --mint:#a8e6cf; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; padding:24px 14px; color:var(--ink); text-align:center;
+    font-family:Outfit, Arial, sans-serif;
+    background: #fbe9e4 url("background.jpg") center bottom / cover no-repeat fixed; }
+  h1 { font-family:"DM Serif Display", Georgia, serif; font-size:46px; color:var(--plum); margin:0 0 18px; }
+  .card { max-width:540px; margin:auto; background:var(--paper); border-radius:28px; padding:24px;
+    box-shadow:0 10px 0 var(--ink); }
+  .hide { display:none; }
+  label { display:block; text-align:left; font-weight:600; margin:12px 0 4px; }
+  select, input { width:100%; padding:11px; font:inherit; border:2px solid var(--ink); border-radius:12px; background:white; }
+  button { display:block; width:100%; margin:10px 0; padding:13px; font:600 16px Outfit, Arial, sans-serif;
+    color:var(--ink); background:white; border:2px solid var(--ink); border-radius:14px; cursor:pointer; }
+  button:hover:not(:disabled) { background:var(--gold); }
+  button:disabled { cursor:default; }
+  button:focus-visible { outline:3px solid var(--coral); }
+  .main { background:var(--gold); }
+  .right, .right:hover { background:var(--mint) !important; animation:pop .4s; }
+  .wrong { background:#ffb3b3 !important; animation:shake .4s; }
+  #question { font-family:"DM Serif Display", Georgia, serif; font-size:24px; }
+  #clock { width:110px; height:110px; margin:auto; position:relative; border-radius:50%;
+    border:4px solid var(--ink); background:conic-gradient(var(--coral) 360deg, #eadfce 0); }
+  #hand { position:absolute; left:calc(50% - 2px); bottom:50%; width:4px; height:46px;
+    background:var(--ink); transform-origin:bottom; }
+  #timer { position:absolute; inset:25px; margin:0; border-radius:50%; background:var(--paper);
+    display:grid; place-items:center; font-size:24px; font-weight:600; z-index:1; }
+  #explain, .item { text-align:left; background:#f1ebff; border-radius:12px; padding:12px; margin:10px 0; }
+  a { color:var(--plum); font-weight:600; }
+  small { display:inline-block; color:var(--ink); background:var(--paper); border-radius:10px; padding:6px 10px; margin-top:24px; }
+  @keyframes pop { 50% { transform:scale(1.05); } }
+  @keyframes shake { 25% { transform:translateX(-8px); } 75% { transform:translateX(8px); } }
+  @media (prefers-reduced-motion: reduce) { * { animation:none !important; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+<h1>Quiz Time</h1>
+<button id="musicButton" onclick="toggleMusic()" style="max-width:180px; margin:0 auto 18px;">Turn music on</button>
 
-            body {
-                min-height: 100vh;
-                margin: 0;
-                padding: 40px 16px;
-                box-sizing: border-box;
-                background: linear-gradient(135deg, #0f172a, #0369a1, #0d9488);
-                color: white;
-                font-family: "Trebuchet MS", Arial, sans-serif;
-                text-align: center;
-            }
-            h1 { color: #fde047; font-size: 42px; margin-top: 0; }
-            button {
-                display: block;
-                width: 100%;
-                max-width: 320px;
-                margin: 12px auto;
-                padding: 14px;
-                font-size: 16px;
-                font-weight: bold;
-                color: #312e81;
-                background-color: white;
-                border: none;
-                border-radius: 30px;
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-                cursor: pointer;
-                transition: transform 0.2s;
-            }
-            button:hover { background-color: #fde047; transform: translateY(-3px); }
-            #question { white-space: pre-line; font-size: 22px; }
-            #timer { font-size: 20px; font-weight: bold; color: #fde047; }
+<div id="menu" class="card">
+  <label for="category">Category</label>
+  <select id="category">
+    <option value="">All categories</option><option value="9">General knowledge</option>
+    <option value="21">Sports</option><option value="11">Movies</option>
+    <option value="23">History</option><option value="17">Science</option>
+    <option value="18">Computers</option>
+  </select>
+  <label for="level">Difficulty</label>
+  <select id="level"><option>easy</option><option selected>medium</option><option>hard</option></select>
+  <label for="time">Seconds per question</label>
+  <select id="time"><option>15</option><option selected>30</option><option>45</option><option>60</option></select>
+  <label for="mode">Players</label>
+  <select id="mode" onchange="changeMode()">
+    <option value="1">Single player</option>
+    <option value="2">Two players, taking turns</option>
+    <option value="3">Online with a friend</option>
+  </select>
+  <label for="name1">Player 1 name</label>
+  <input id="name1" placeholder="Player 1">
+  <div id="second" class="hide">
+    <label for="name2">Player 2 name</label>
+    <input id="name2" placeholder="Player 2">
+  </div>
+  <div id="online" class="hide">
+    <button class="main" onclick="createRoom()">Create a room</button>
+    <label for="code">Or type your friend's room code</label>
+    <input id="code" inputmode="numeric" placeholder="4-digit code">
+    <button onclick="joinRoom()">Join room</button>
+  </div>
+  <button class="main" id="start" onclick="startQuiz()">Start quiz</button>
+  <p id="loading"></p>
+</div>
 
-            @keyframes fadeIn {
-                from { opacity: 0; transform: translateY(20px); }
-                to   { opacity: 1; transform: translateY(0); }
-            }
-            @keyframes pop { 50% { transform: scale(1.12); } }
-            @keyframes shake {
-                25% { transform: translateX(-10px); }
-                75% { transform: translateX(10px); }
-            }
-            .fade  { animation: fadeIn 0.5s; }
-            .pop   { animation: pop 0.4s; }
-            .shake { animation: shake 0.4s; }
-        </style>
+<div id="quiz" class="card hide">
+  <p id="info"></p>
+  <div id="clock"><div id="hand"></div><p id="timer"></p></div>
+  <p id="question"></p>
+  <div id="options"></div>
+  <p id="result"></p>
+  <div id="explain" class="hide"></div>
+  <button class="main hide" id="next" onclick="nextQuestion()">Next</button>
+  <button onclick="goToMenu()">Quit to menu</button>
+</div>
 
-    </head>
-    <body>
-        <h1>Quiz Time</h1>
+<div id="end" class="card hide">
+  <h2 id="final"></h2>
+  <p id="best"></p>
+  <div id="review"></div>
+  <button class="main" id="again" onclick="startQuiz()">Play again with new questions</button>
+  <button onclick="goToMenu()">Change settings</button>
+</div>
 
-        <div id="menu">
-        <p>Choose a category</p>
-        <button onclick="loadOnline(9)">General knowledge</button>
-        <button onclick="loadOnline('')">All categories</button>
-        <button onclick="loadOnline(21)">Sports</button>
-        <button onclick="loadOnline(11)">Movies</button>
-        <button onclick="loadOnline(23)">History</button>
-        <button onclick="loadOnline(17)">Science</button>
-        <button onclick="loadOnline(18)">Computers</button>
-        <p id="loading"></p>
-        <p>Online questions from Open Trivia DB (CC BY-SA 4.0)</p>
-        </div>
+<small>Questions: Open Trivia DB (CC BY-SA 4.0). Background notes: Wikipedia (CC BY-SA 4.0).</small>
 
-        <div id="quiz" style="display: none;">
-        <p id="score">Score : 0</p>
-        <p id="timer"></p>
-        <p id="question"></p>
-        <button onclick="check(this)"></button>
-        <button onclick="check(this)"></button>
-        <button onclick="check(this)"></button>
-        <button onclick="check(this)"></button>
-        <p id="result"></p>
-        <button id="next" onclick="nextQuestion()">Next</button>
-        <button id="again" onclick="playAgain()" style="display: none;">Play the same quiz again</button>
-        <button onclick="goToMenu()">Play a new quiz</button>
-        </div>
+<script>
+let questions, players, current, timerId, timeLeft, answered;
+let peer, conn, friend;
 
-        <script>
-            let questions = [];
-
-            let current = 0;
-            let score = 0;
-            let answered = false;
-            let timerId;
-            let lastCategory;
-            const buttons = document.querySelectorAll("button[onclick='check(this)']");
-            const result = document.getElementById("result");
-
-            function showQuestion() {
-                const title = document.getElementById("question");
-                title.classList.remove("fade");
-                void title.offsetWidth;   // lets the animation restart
-                title.classList.add("fade");
-                startTimer();
-            answered = false;
-            const q = questions[current];
-            document.getElementById("question").textContent = q.text;
-
-            for (let i = 0; i < 4; i++) {
-                buttons[i].classList.remove("pop", "shake");
-                buttons[i].textContent = q.options[i];
-                buttons[i].style.backgroundColor = "";
-            }
-            result.textContent = "";
-            document.getElementById("result").textContent = "";
-            document.getElementById("score").textContent =
-            "Question " + (current + 1) + " of " + questions.length + " | Score : " + score;
-            }
-
-            function check(button) {
-        
-            if (answered)
-            {
-                return;
-            }
-            answered = true;
-            clearInterval(timerId);
-            if (button.textContent === questions[current].answer) {
-                button.classList.add("pop");
-                button.style.backgroundColor = "lightgreen";
-                result.textContent = "Correct!";
-                score++;
-                document.getElementById("score").textContent = "Score : "+ score;
-            } else {
-                button.classList.add("shake");
-                button.style.backgroundColor = "salmon";
-                result.textContent = "Wrong, the correct answer is "+questions[current].answer;
-            }
-            }
-
-            function nextQuestion() {
-                current++;
-                if (current < questions.length) {
-                    showQuestion();
-                } else {
-                    showFinal();
-                }
-            }
-
-            
-            function showFinal() {
-                clearInterval(timerId);
-                document.getElementById("timer").textContent = "";
-                const percent = (score / questions.length) * 100;
-                let message;
-
-                if (percent === 100) {
-                    message = "🏆 Perfect score! You're a quiz champion!";
-                } else if (percent >= 70) {
-                    message = "🎉 Brilliant! You really know your stuff.";
-                } else if (percent >= 40) {
-                    message = "👍 Good effort! You're getting there.";
-                } else {
-                    message = "💪 Tough round! Give it another shot.";
-                }
-
-                document.getElementById("question").textContent =
-                    message + "\nYou got " + score + " out of " + questions.length + " right.";
-
-                for (let i = 0; i < 4; i++) {
-                    buttons[i].style.display = "none";
-                }
-                result.textContent = "";
-                document.getElementById("next").style.display = "none";
-                document.getElementById("again").style.display = "block";
-            }
-            
-
-            function playAgain() {
-                document.getElementById("menu").style.display = "none";
-                document.getElementById("quiz").style.display = "block";
-                document.getElementById("loading").textContent = "";
-                current = 0;
-                score = 0;
-                document.getElementById("score").textContent = "Score : 0";
-                for (let i = 0; i < 4; i++) {
-                    buttons[i].style.display = "block";
-                }
-                document.getElementById("next").style.display = "block";
-                document.getElementById("again").style.display = "none";
-                showQuestion();
-            }
-
-            function decode(text) {
-                const box = document.createElement("textarea");
-                box.innerHTML = text;
-                return box.value;
-            }
-
-            async function loadOnline(category) {
-                lastCategory = category;
-                document.getElementById("loading").textContent = "Loading...";
-                try {
-                    // 1. ask Trivia for 10 questions
-                    const response = await fetch(
-                    "https://opentdb.com/api.php?amount=10&type=multiple&category=" + category
-                    );
-                    // 2. read the reply
-                    const data = await response.json();
-                    if (data.response_code !== 0) {
-                    throw new Error("No questions");
-                    }
-                    // 3. change them into our format
-                    questions = data.results.map(function (item) {
-                    const options = [...item.incorrect_answers, item.correct_answer];
-                    options.sort(() => Math.random() - 0.5); // mix the order
-                    return {
-                        text: decode(item.question),
-                        options: options.map(decode),
-                        answer: decode(item.correct_answer)
-                    };
-                    });
-                    // 4. start the quiz
-                    playAgain();
-                } catch (error) {
-                    document.getElementById("loading").textContent = "Could not load. Wait 5 seconds and try again.";
-                }
-            }
-
-            function goToMenu() {
-                clearInterval(timerId);
-            document.getElementById("quiz").style.display = "none";
-            document.getElementById("menu").style.display = "block";
-            }
-
-            function replay() {
-            goToMenu();               // so you can see "Loading..."
-            loadOnline(lastCategory);
+function changeMode() {
+  const mode = $("mode").value;
+  $("second").classList.toggle("hide", mode !== "2");
+  $("online").classList.toggle("hide", mode !== "3");
+  $("start").classList.toggle("hide", mode === "3");
 }
 
-            function startTimer() {
-                clearInterval(timerId);
-                let timeLeft = 45;
-                const timer = document.getElementById("timer");
-                timer.textContent = "Time: " + timeLeft;
+// background music: browsers only allow sound after a click
+const music = new Audio("music.mp3");
+music.loop = true;
+music.volume = 0.2;   // 0 is silent, 1 is full
 
-                timerId = setInterval(function () {
-                    timeLeft--;
-                    timer.textContent = "Time: " + timeLeft;
-                    if (timeLeft === 0) {
-                    clearInterval(timerId);
-                    answered = true;
-                    result.textContent = "Time's up! The answer is " + questions[current].answer;
-                    }
-                }, 1000);
-                }
+function toggleMusic() {
+  if (music.paused) music.play().catch(() => {});
+  else music.pause();
+}
+// keep the button label matching what is playing
+music.onplay = () => $("musicButton").textContent = "Turn music off";
+music.onpause = () => $("musicButton").textContent = "Turn music on";
 
-        </script>
-    </body>
+// sound effects from the two files in this folder
+const correctSound = new Audio("correct.wav");
+const wrongSound = new Audio("wrong.mp3");
+
+function playSound(sound) {
+  sound.currentTime = 0;          // start from the beginning
+  sound.play().catch(() => {});   // ignore if the browser blocks it
+}
+
+// get any element by its id
+const $ = id => document.getElementById(id);
+
+// show one screen and hide the other two
+function show(screen) {
+  ["menu", "quiz", "end"].forEach(id => $(id).classList.toggle("hide", id !== screen));
+}
+
+// turn codes such as &quot; back into symbols
+function decode(text) {
+  const box = document.createElement("textarea");
+  box.innerHTML = text;
+  return box.value;
+}
+
+async function fetchQuestions() {
+  const url = "https://opentdb.com/api.php?amount=10&type=multiple&difficulty=" +
+    $("level").value + "&category=" + $("category").value;
+  const data = await (await fetch(url)).json();
+  if (data.response_code !== 0) throw new Error("No questions");
+  return data.results.map(item => {
+    const answer = decode(item.correct_answer);
+    const options = [...item.incorrect_answers.map(decode), answer];
+    options.sort(() => Math.random() - 0.5);
+    return { text: decode(item.question), options, answer };
+  });
+}
+
+// set up the players and show the first question
+function begin(list) {
+  questions = list;
+  players = [{ name: $("name1").value || "Player 1", score: 0 }];
+  if ($("mode").value === "2") players.push({ name: $("name2").value || "Player 2", score: 0 });
+  current = 0;
+  friend = null;
+  $("loading").textContent = "";
+  show("quiz");
+  showQuestion();
+}
+
+async function startQuiz() {
+  show("menu");
+  $("start").disabled = true;
+  $("loading").textContent = "Loading...";
+  try {
+    begin(await fetchQuestions());
+  } catch (error) {
+    $("loading").textContent = "Could not load. Wait 5 seconds and press Start again.";
+  }
+  $("start").disabled = false;
+}
+
+// online play: the two browsers send messages to each other
+function listen(connection) {
+  conn = connection;
+  conn.on("data", message => {
+    if (message.type === "start") {
+      $("time").value = message.time;
+      begin(message.questions);
+    } else {
+      friend = message;
+      if (!$("end").classList.contains("hide")) showWinner();
+    }
+  });
+  conn.on("close", () => {
+    const place = $("end").classList.contains("hide") ? $("loading") : $("best");
+    if (!friend) place.textContent = "Your friend left the room.";
+  });
+}
+
+function closeRoom() {
+  if (peer) peer.destroy();
+  peer = conn = null;
+}
+
+// explain what went wrong with an online connection
+function onlineError(error) {
+  $("loading").textContent = error.type === "peer-unavailable"
+    ? "No room with that code. Keep your friend's page open and check the code."
+    : "Could not connect (" + error.type + "). Check your internet or try another network.";
+}
+
+function createRoom() {
+  closeRoom();
+  if (!window.Peer) {
+    $("loading").textContent = "Online play did not load. Turn off your ad blocker and refresh.";
+    return;
+  }
+  const code = Math.floor(1000 + Math.random() * 9000);
+  $("loading").textContent = "Creating a room...";
+  peer = new Peer("quiztime-room-" + code);
+  peer.on("open", () => $("loading").textContent = "Room code: " + code + ". Waiting for your friend...");
+  peer.on("disconnected", () => { if (peer && !peer.destroyed) peer.reconnect(); });
+  peer.on("error", onlineError);
+  peer.on("connection", connection => {
+    if (conn && conn.open) return connection.close();   // room is full
+    listen(connection);
+    conn.on("open", async () => {
+      try {
+        const list = await fetchQuestions();
+        conn.send({ type: "start", questions: list, time: $("time").value });
+        begin(list);
+      } catch (error) {
+        $("loading").textContent = "Could not load questions. Create a new room.";
+      }
+    });
+  });
+}
+
+function joinRoom() {
+  closeRoom();
+  if (!window.Peer) {
+    $("loading").textContent = "Online play did not load. Turn off your ad blocker and refresh.";
+    return;
+  }
+  const code = $("code").value.trim();
+  $("loading").textContent = "Joining...";
+  peer = new Peer();
+  peer.on("error", onlineError);
+  peer.on("open", () => {
+    const connection = peer.connect("quiztime-room-" + code, { reliable: true });
+    listen(connection);
+    connection.on("open", () => $("loading").textContent = "Connected. Waiting for questions...");
+    setTimeout(() => {   // give up after 15 seconds
+      if (conn === connection && !connection.open) {
+        $("loading").textContent = "Could not reach your friend. Try the same Wi-Fi or another network.";
+      }
+    }, 15000);
+  });
+}
+
+function showWinner() {
+  const me = players[0];
+  if (!friend) {
+    $("final").textContent = "You scored " + me.score + ". Waiting for your friend...";
+    return;
+  }
+  const word = me.score === friend.score ? "It's a tie!" : me.score > friend.score ? "You win!" : friend.name + " wins!";
+  $("final").textContent = word + " You: " + me.score + ", " + friend.name + ": " + friend.score;
+}
+
+// whose turn is it?
+const turn = () => players[current % players.length];
+
+function showQuestion() {
+  answered = false;
+  const q = questions[current];
+  const number = Math.floor(current / players.length) + 1;   // this player's question number
+  const total = questions.length / players.length;           // 5 each with two players
+  $("info").textContent = "Question " + number + " of " + total +
+    " | " + turn().name + "'s turn | Score: " + turn().score;
+  $("question").textContent = q.text;
+  $("result").textContent = "";
+  $("explain").classList.add("hide");
+  $("next").classList.add("hide");
+  $("options").innerHTML = "";
+  q.options.forEach(option => {
+    const button = document.createElement("button");
+    button.textContent = option;
+    button.onclick = () => finish(button);
+    $("options").appendChild(button);
+  });
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(timerId);
+  const limit = Number($("time").value);
+  timeLeft = limit;
+  const update = () => {
+    const angle = timeLeft / limit * 360;   // full circle = full time
+    $("timer").textContent = timeLeft;
+    $("clock").style.background = "conic-gradient(var(--coral) " + angle + "deg, #eadfce 0)";
+    $("hand").style.transform = "rotate(" + angle + "deg)";
+  };
+  update();
+  timerId = setInterval(() => {
+    timeLeft--;
+    update();
+    if (timeLeft <= 0) finish(null);   // time ran out
+  }, 1000);
+}
+
+// runs after a click, or when time runs out
+function finish(clicked) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerId);
+  const q = questions[current];
+  q.player = turn().name;
+  q.chosen = clicked ? clicked.textContent : "No answer";
+
+  [...$("options").children].forEach(button => {
+    button.disabled = true;
+    if (button.textContent === q.answer) button.classList.add("right");
+  });
+
+  playSound(q.chosen === q.answer ? correctSound : wrongSound);
+  if (q.chosen === q.answer) {
+    turn().score++;
+    $("result").textContent = "Correct!";
+  } else {
+    if (clicked) clicked.classList.add("wrong");
+    $("result").textContent = (clicked ? "Wrong. " : "Time's up. ") + "The answer is " + q.answer;
+  }
+  $("next").classList.remove("hide");
+  explain(q);
+}
+
+function searchLink(q) {
+  const link = document.createElement("a");
+  link.href = "https://www.google.com/search?q=" + encodeURIComponent(q.text + " " + q.answer);
+  link.target = "_blank";
+  link.textContent = "Search why on Google";
+  return link;
+}
+
+// look up a short background note on Wikipedia
+async function explain(q) {
+  const box = $("explain");
+  box.classList.remove("hide");
+  box.textContent = "Looking it up...";
+  let note = "No background note found.";
+  try {
+    const url = "https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*" +
+      "&generator=search&gsrlimit=1&prop=extracts&exintro&explaintext&exsentences=2&gsrsearch=" +
+      encodeURIComponent(q.answer + " " + q.text);
+    const data = await (await fetch(url)).json();
+    const page = Object.values(data.query.pages)[0];
+    note = "Related: " + page.title + ". " + page.extract;
+  } catch (error) { }
+  q.note = note;
+  if (questions[current] !== q) return;   // player already moved on
+  box.textContent = note + " ";
+  box.appendChild(searchLink(q));
+}
+
+function nextQuestion() {
+  current++;
+  if (current < questions.length) showQuestion();
+  else showEnd();
+}
+
+function showEnd() {
+  show("end");
+  const online = Boolean(conn);
+  $("again").classList.toggle("hide", online);
+  $("best").textContent = "";
+
+  // high score, saved in this browser for each difficulty
+  if (players.length === 1) {
+    const key = "best-" + $("level").value;
+    const best = Math.max(players[0].score, Number(localStorage.getItem(key)) || 0);
+    localStorage.setItem(key, best);
+    $("best").textContent = "Your best on " + $("level").value + ": " + best;
+  }
+
+  if (online) {
+    if (conn.open) conn.send({ type: "score", name: players[0].name, score: players[0].score });
+    showWinner();
+  } else if (players.length === 1) {
+    $("final").textContent = players[0].name + ", you scored " + players[0].score + " out of " + questions.length;
+  } else {
+    const [a, b] = players;
+    const winner = a.score === b.score ? "It's a tie!" : (a.score > b.score ? a : b).name + " wins!";
+    $("final").textContent = winner + " " + a.name + ": " + a.score + ", " + b.name + ": " + b.score;
+  }
+  $("review").innerHTML = "";
+  questions.forEach((q, i) => {
+    const item = document.createElement("div");
+    item.className = "item";
+    [(i + 1) + ". " + q.text,
+     q.player + " answered: " + q.chosen + (q.chosen === q.answer ? " ✅" : " ❌"),
+     "Correct answer: " + q.answer,
+     q.note || ""].forEach(line => {
+      const p = document.createElement("p");
+      p.textContent = line;
+      item.appendChild(p);
+    });
+    item.appendChild(searchLink(q));
+    $("review").appendChild(item);
+  });
+}
+
+function goToMenu() {
+  clearInterval(timerId);
+  closeRoom();
+  $("loading").textContent = "";
+  show("menu");
+}
+</script>
+</body>
 </html>
